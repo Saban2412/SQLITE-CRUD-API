@@ -83,6 +83,26 @@ app.get("/tasks/:id",(req,res)=>{
 })
 
 //------------------------------
+//      CREATE NEW TASK
+//------------------------------
+app.post("/tasks",(req,res)=>{
+    const reqTitle = req.body.title;
+    const reqDone = req.body.done;
+    try{
+        if(!reqTitle || reqTitle.trim() ===''){
+            res.status(400).json({error: "Title is required!"});
+        }
+        global.db.prepare(`INSERT INTO tasks (title , done) VALUES (? , ?)`).run(reqTitle,reqDone ? 1 : 0);
+
+        res.status(201).json(req.body);
+
+    }catch(error){
+        console.error(`ERROR: ${error.message}`);
+        res.status(500).json({error: "Internal server error!"});
+    }
+})
+
+//------------------------------
 //      CONNECTION
 //------------------------------
 app.listen(PORT, () => {

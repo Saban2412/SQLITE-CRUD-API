@@ -1,9 +1,9 @@
 {
   "openapi": "3.0.0",
   "info": {
-    "title": "Todo Task API",
+    "title": "SQLite Todo CRUD API",
     "version": "1.0.0",
-    "description": "Kompletan CRUD API za upravljanje zadacima, dokumentovan i testiran kroz Swagger UI"
+    "description": "Internship Task: CRUD API for task management backed by an SQLite database."
   },
   "servers": [
     {
@@ -13,15 +13,20 @@
   "paths": {
     "/tasks": {
       "get": {
-        "summary": "Vraća sve zadatke iz liste",
+        "summary": "Get all tasks",
+        "description": "Fetches a comprehensive list of all tasks currently stored in the SQLite database.",
         "responses": {
           "200": {
-            "description": "Uspešno osvežen spisak zadataka."
+            "description": "Success. Returns an array of tasks."
+          },
+          "500": {
+            "description": "Internal Server Error."
           }
         }
       },
       "post": {
-        "summary": "Kreira novi zadatak",
+        "summary": "Create a new task",
+        "description": "Inserts a new row into the database tasks table after verifying data constraints.",
         "requestBody": {
           "required": true,
           "content": {
@@ -32,7 +37,7 @@
                 "properties": {
                   "title": {
                     "type": "string",
-                    "example": "Buy milk"
+                    "example": "Read internship documentation"
                   }
                 }
               }
@@ -41,17 +46,21 @@
         },
         "responses": {
           "201": {
-            "description": "Zadatak uspešno kreiran."
+            "description": "Created successfully."
           },
           "400": {
-            "description": "Greška u validaciji (fali naslov ili već postoji)."
+            "description": "Bad Request. Missing title or invalid request structure."
+          },
+          "500": {
+            "description": "Internal Server Error."
           }
         }
       }
     },
     "/tasks/{id}": {
       "get": {
-        "summary": "Vraća specifičan zadatak na osnovu ID-ja",
+        "summary": "Get task by ID",
+        "description": "Retrieves a singular isolated task entity matched strictly against the path-parameter ID.",
         "parameters": [
           {
             "name": "id",
@@ -60,20 +69,24 @@
             "schema": {
               "type": "integer"
             },
-            "description": "Jedinstveni ID zadatka"
+            "description": "The unique primary key integer identifier of the task."
           }
         ],
         "responses": {
           "200": {
-            "description": "Zadatak uspešno pronađen."
+            "description": "Success. Returns the target task object."
           },
           "404": {
-            "description": "Zadatak sa tim ID-jem nije pronađen."
+            "description": "Not Found. Task with the specified ID does not exist."
+          },
+          "500": {
+            "description": "Internal Server Error."
           }
         }
       },
       "put": {
-        "summary": "Ažurira postojeći zadatak (naslov i/ili status završenosti)",
+        "summary": "Update an existing task",
+        "description": "Performs a mutation override on a task row (updates title and/or switches the done boolean flag).",
         "parameters": [
           {
             "name": "id",
@@ -82,7 +95,7 @@
             "schema": {
               "type": "integer"
             },
-            "description": "Jedinstveni ID zadatka koji se menja"
+            "description": "The unique primary key integer identifier of the task to modify."
           }
         ],
         "requestBody": {
@@ -94,7 +107,7 @@
                 "properties": {
                   "title": {
                     "type": "string",
-                    "example": "Finish stage 4 successfully"
+                    "example": "Read internship documentation (Updated)"
                   },
                   "done": {
                     "type": "boolean",
@@ -107,18 +120,22 @@
         },
         "responses": {
           "200": {
-            "description": "Zadatak uspešno ažuriran."
+            "description": "Updated successfully."
           },
           "400": {
-            "description": "Nevalidni podaci (prazan naslov ili duplikat)."
+            "description": "Bad Request. Invalid request body data properties."
           },
           "404": {
-            "description": "Zadatak sa tim ID-jem nije pronađen."
+            "description": "Not Found. Target task row does not exist."
+          },
+          "500": {
+            "description": "Internal Server Error."
           }
         }
       },
       "delete": {
-        "summary": "Briše zadatak iz liste na osnovu ID-ja",
+        "summary": "Delete a task",
+        "description": "Purges the target entry row matching the ID parameter from the database table completely.",
         "parameters": [
           {
             "name": "id",
@@ -127,15 +144,18 @@
             "schema": {
               "type": "integer"
             },
-            "description": "Jedinstveni ID zadatka koji se briše"
+            "description": "The unique primary key integer identifier of the task to purge."
           }
         ],
         "responses": {
           "204": {
-            "description": "Zadatak uspešno obrisan (nema sadržaja u odgovoru)."
+            "description": "No Content. Task purged successfully, connection closed with no return body packet."
           },
           "404": {
-            "description": "Zadatak sa tim ID-jem nije pronađen."
+            "description": "Not Found. Target task row does not exist."
+          },
+          "500": {
+            "description": "Internal Server Error."
           }
         }
       }

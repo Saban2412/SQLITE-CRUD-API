@@ -21,7 +21,7 @@ app.get("/health",(req,res)=>{
 })
 
 //-----------------------------------
-//STAGE 0: CREATING TABLE AND SEEDING
+//    CREATING TABLE AND SEEDING
 //-----------------------------------
 
 try{
@@ -47,14 +47,44 @@ insert.run("Sleep for 8 hours", 1);
 insert.run("Walk the cat", 0);
 insert.run("Finish this assignment", 0);
 };
+global.db=db;
 }catch(error){
     console.error(`CRITICAL ERROR: ${error.message}`);
     process.exit(1); //if database init crashes, server stops automatically
 }
 //------------------------------
-//      CONNECTION
+//      READ FROM DATABASE
 //------------------------------
 
+app.get("/tasks",(req,res)=>{
+    try{
+        const tasks = global.db.prepare("SELECT * FROM tasks").all();
+        res.status(200).json(tasks)
+    }catch(error){
+        console.error(`Error fetching tasks ${error.message}`);
+        res.status(500).json({error: "Internal Server Error"});
+    }
+});
+
+app.get("/tasks/:id",(req,res)=>{
+   const reqId = Number(req.params.id);
+    try{
+        const task = global.db.prepare("SELECT * FROM tasks WHERE id = ?").get(reqId);
+
+        if(!task){
+            res.status(404).json({error: `Task with id:${reqId} is not found!`})
+    }
+        res.status(200).json(task);
+    }catch(error){
+        console.error(`Error fetching task with id: ${reqId}`);
+        res.status(500).json({error: "Internal server error"});
+    }
+
+})
+
+//------------------------------
+//      CONNECTION
+//------------------------------
 app.listen(PORT, () => {
     console.log(`Server is running at http://localhost:${PORT}`);
 });

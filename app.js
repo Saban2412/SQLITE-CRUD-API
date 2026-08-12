@@ -87,20 +87,104 @@ app.get("/tasks/:id",(req,res)=>{
 //------------------------------
 app.post("/tasks",(req,res)=>{
     const reqTitle = req.body.title;
-    const reqDone = req.body.done;
+    const reqDone = req.body.done !== undefined ? req.body.done : false;
     try{
         if(!reqTitle || reqTitle.trim() ===''){
-            res.status(400).json({error: "Title is required!"});
+            return res.status(400).json({error: "Title is required!"});
         }
-        global.db.prepare(`INSERT INTO tasks (title , done) VALUES (? , ?)`).run(reqTitle,reqDone ? 1 : 0);
+        const result = global.db.prepare(`INSERT INTO tasks (title , done) VALUES (? , ?)`).run(reqTitle,reqDone ? 1 : 0);
 
-        res.status(201).json(req.body);
+        res.status(201).json({
+            id:result.lastInsertRowid,
+            title:reqTitle,
+            done:reqDone
+        });
 
     }catch(error){
         console.error(`ERROR: ${error.message}`);
         res.status(500).json({error: "Internal server error!"});
     }
-})
+});
+
+//------------------------------
+//      CREATE NEW TASK
+//------------------------------
+app.post("/tasks", (req, res) => {
+    const reqTitle = req.body.title;
+    // Ako done nije poslat, podrazumevamo da je false (0)
+    const reqDone = req.body.done !== undefined ? req.body.done : false; 
+
+    try {
+        if (!reqTitle || reqTitle.trim() === '') {
+            return res.status(400).json({ error: "Title is required!" });
+        }
+
+        const result = global.db.prepare(`INSERT INTO tasks (title , done) VALUES (? , ?)`).run(reqTitle, reqDone ? 1 : 0);
+
+        res.status(201).json({
+            id: result.lastInsertRowid,
+            title: reqTitle,
+            done: reqDone
+        });
+
+    } catch (error) {
+        console.error(`ERROR: ${error.message}`);
+        res.status(500).json({ error: "Internal server error!" });
+    }
+});
+
+//------------------------------
+//      UPDATE & DELETE
+//------------------------------
+app.put("/tasks/:id", (req, res) => {
+    const id = Number(req.params.id);
+    const { title, done } = req.body;
+
+    try {
+        const taskExists = global.db.prepare("SELECT * FROM tasks WHERE id = ?").get(id);
+        if (!taskExists) {
+            return res.status(404).json({ error: "Task with this id does not exist!" });
+        }
+
+        const finalTitle = title !== undefined ? title : taskExists.title;
+        const finalDone = done !== undefined ? done : taskExists.done;
+
+        if (typeof finalTitle === 'string' && finalTitle.trim() === '') {
+            return res.status(400).json({ error: "Title cannot be empty!" });
+        }
+
+        global.db.prepare(`UPDATE tasks SET title = ?, done = ? WHERE id = ?`)
+                 .run(finalTitle, finalDone ? 1 : 0, id);
+
+        res.status(200).json({
+            id: id,
+            title: finalTitle,
+            done: !!finalDone 
+        });
+
+    } catch (error) {
+        console.error(`ERROR: ${error.message}`);
+        res.status(500).json({ error: "Internal server error!" });
+    }
+});
+
+app.delete("/tasks/:id", (req, res) => {
+    const id = Number(req.params.id);
+    
+    try {
+        const result = global.db.prepare(`DELETE FROM tasks WHERE id = ?`).run(id);
+
+        if (result.changes === 0) {
+            return res.status(404).json({ error: "Task with this id does not exist!" });
+        }
+        
+        return res.status(204).send();
+
+    } catch (error) {
+        console.error(`ERROR: ${error.message}`);
+        res.status(500).json({ error: "Internal server error!" });
+    }
+});
 
 //------------------------------
 //      CONNECTION

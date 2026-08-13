@@ -24,6 +24,7 @@ app.get("/health",(req,res)=>{
 //    CREATING TABLE AND SEEDING
 //-----------------------------------
 
+
 try{
 const db = new Database('tasks.db', { verbose: console.log });  //creates tasks.db file on first run, 
                                                                 //verbose allows us to see every sql command in console
@@ -52,6 +53,48 @@ global.db=db;
     console.error(`CRITICAL ERROR: ${error.message}`);
     process.exit(1); //if database init crashes, server stops automatically
 }
+
+//------------------------------
+//  PLAYING STAGE: gatekeeper
+//------------------------------
+try{
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS api_logs(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ip_address TEXT,
+        endpoint TEXT,
+        timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+        )
+        `)
+}catch(error){
+    console.error(`CRITICAL ERROR: ${error.message}`);
+    process.exit(1); 
+}
+
+app.use((req, res, next) => {
+    const reqIp = req.ip;
+    const reqRoute = req.originalUrl;
+
+    try {
+        global.db.prepare(`INSERT INTO api_logs (ip_address, endpoint) VALUES (?, ?)`).run(reqIp, reqRoute);
+        
+        const result = global.db.prepare(`
+            SELECT COUNT(*) as Total
+            FROM api_logs
+            WHERE ip_address = ? AND timestamp >= datetime('now', '-10 seconds')
+        `).get(reqIp);
+
+        if (result && result.Total > 5) {
+            return res.status(429).json({ error: "Hold on bot! Know your limits!" });
+        }
+
+        next();
+    } catch (error) {
+        console.error(`Middleware database error: ${error.message}`);
+        return next(error);
+    }
+});
+
 //------------------------------
 //      READ FROM DATABASE
 //------------------------------
